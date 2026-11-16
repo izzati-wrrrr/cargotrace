@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CarrierController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExceptionController;
+use App\Http\Controllers\GeocodeController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\PreferenceController;
 use App\Http\Controllers\SettingController;
@@ -45,7 +46,11 @@ Route::middleware('auth')->group(function () {
     // Carrier, lokasi, dan pengaturan: hanya admin (slide 5).
     Route::middleware('role:admin')->group(function () {
         Route::resource('carriers', CarrierController::class)->except(['show']);
+
+        // Pencarian koordinat (API eksternal). Dibatasi 10 kali per menit per pengguna.
+        Route::get('/locations/geocode', GeocodeController::class)->middleware('throttle:10,1')->name('locations.geocode');
         Route::resource('locations', LocationController::class)->except(['show']);
+
         Route::get('/settings', [SettingController::class, 'edit'])->name('settings.edit');
         Route::put('/settings', [SettingController::class, 'update'])->name('settings.update');
         Route::put('/settings/currency', [SettingController::class, 'updateCurrency'])->name('settings.currency');
