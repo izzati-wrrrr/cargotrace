@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 
 class ExceptionService
 {
-    public function __construct(private ShipmentService $shipments)
+    public function __construct(private ShipmentService $shipments, private NotificationService $notices)
     {
     }
 
@@ -61,6 +61,8 @@ class ExceptionService
                 )),
             ]);
 
+            DB::afterCommit(fn () => $this->notices->exceptionReported($exception, $shipment, $user));
+
             return $exception;
         });
     }
@@ -93,6 +95,10 @@ class ExceptionService
                     $note ?? '',
                 )),
             ]);
+
+            if ($next === ExceptionStatus::Resolved) {
+                DB::afterCommit(fn () => $this->notices->exceptionResolved($exception, $exception->shipment, $user));
+            }
 
             return $exception;
         });

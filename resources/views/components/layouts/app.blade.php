@@ -14,6 +14,7 @@
         ['Carriers',   'carriers.index',   'carriers.*',   'carriers',   ['admin']],
         ['Locations',  'locations.index',  'locations.*',  'locations',  ['admin']],
         ['Reports',    'reports.index',    'reports.*',    'reports',    $staff],
+        ['Audit Log',  'audit.index',      'audit.*',      'audit',      ['admin']],
         ['Settings',   'settings.edit',    'settings.*',   'settings',   ['admin']],
     ];
 
@@ -25,6 +26,7 @@
         'carriers'   => '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
         'locations'  => '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
         'reports'    => '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m19 9-5 5-4-4-3 3"/>',
+        'audit'      => '<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>',
         'settings'   => '<line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/><line x1="2" x2="6" y1="14" y2="14"/><line x1="10" x2="14" y1="8" y2="8"/><line x1="18" x2="22" y1="16" y2="16"/>',
         'logout'     => '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>',
         'bell'       => '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
@@ -32,6 +34,8 @@
     ];
 
     $unread = $user->unreadNotifications()->count();
+    $latestNotifications = $user->notifications()->latest()->limit(6)->get();
+    $levelDot = ['info' => 'bg-blue-500', 'success' => 'bg-green-500', 'warning' => 'bg-amber-500', 'danger' => 'bg-red-500'];
     $initials = \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($user->name, 0, 2));
 
     // Daftar mata uang untuk dropdown "Mata uang tampilan" (di-cache, dari tabel currencies).
@@ -91,12 +95,43 @@
                            class="w-48 rounded-full border-0 bg-white py-2 pl-10 pr-4 text-sm ring-1 ring-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-tide-500 sm:w-64">
                 </form>
 
-                <div class="relative flex h-10 w-10 items-center justify-center rounded-full bg-white ring-1 ring-slate-200">
-                    <svg class="h-5 w-5 text-slate-600" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{!! $icons['bell'] !!}</svg>
-                    @if ($unread > 0)
-                        <span class="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">{{ $unread }}</span>
-                    @endif
-                </div>
+                {{-- Lonceng notifikasi --}}
+                <details class="relative">
+                    <summary class="relative flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-full bg-white ring-1 ring-slate-200" aria-label="Notifikasi">
+                        <svg class="h-5 w-5 text-slate-600" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{!! $icons['bell'] !!}</svg>
+                        @if ($unread > 0)
+                            <span class="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">{{ $unread > 99 ? '99+' : $unread }}</span>
+                        @endif
+                    </summary>
+                    <div class="absolute right-0 z-20 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-xl bg-white text-sm shadow-lg ring-1 ring-slate-200">
+                        <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+                            <p class="font-semibold">Notifikasi</p>
+                            @if ($unread > 0)
+                                <form method="POST" action="{{ route('notifications.readAll') }}">
+                                    @csrf
+                                    <button type="submit" class="text-xs font-medium text-blue-600 hover:underline">Tandai semua dibaca</button>
+                                </form>
+                            @endif
+                        </div>
+                        <ul class="max-h-80 divide-y divide-slate-100 overflow-y-auto">
+                            @forelse ($latestNotifications as $n)
+                                <li>
+                                    <a href="{{ route('notifications.open', $n->id) }}" class="flex gap-3 px-4 py-3 hover:bg-slate-50">
+                                        <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full {{ $levelDot[$n->data['level'] ?? 'info'] ?? 'bg-blue-500' }}"></span>
+                                        <span class="min-w-0 flex-1">
+                                            <span class="block {{ $n->read_at ? 'text-slate-600' : 'font-semibold text-slate-900' }}">{{ $n->data['title'] ?? 'Notifikasi' }}</span>
+                                            <span class="block text-xs text-slate-600">{{ $n->data['message'] ?? '' }}</span>
+                                            <span class="block text-xs text-slate-400">{{ $n->created_at->locale('id')->diffForHumans() }}</span>
+                                        </span>
+                                    </a>
+                                </li>
+                            @empty
+                                <li class="px-4 py-8 text-center text-slate-500">Belum ada notifikasi.</li>
+                            @endforelse
+                        </ul>
+                        <a href="{{ route('notifications.index') }}" class="block border-t border-slate-100 px-4 py-3 text-center text-sm font-medium text-blue-600 hover:bg-slate-50">Lihat semua</a>
+                    </div>
+                </details>
 
                 <details class="relative">
                     <summary class="flex cursor-pointer list-none items-center gap-2 rounded-full bg-white py-1 pl-1 pr-4 ring-1 ring-slate-200">

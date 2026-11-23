@@ -5,11 +5,14 @@ namespace App\Models;
 use App\Enums\DelaySeverity;
 use App\Enums\ExceptionStatus;
 use App\Enums\ExceptionType;
+use App\Models\Concerns\Auditable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ShipmentException extends Model
 {
+    use Auditable;
+
     protected $fillable = [
         'shipment_id',
         'reported_by',

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CarrierController;
@@ -7,6 +8,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExceptionController;
 use App\Http\Controllers\GeocodeController;
 use App\Http\Controllers\LocationController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PreferenceController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\ShipmentController;
@@ -27,6 +29,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::post('/preferences/currency', [PreferenceController::class, 'currency'])->name('preferences.currency');
 
+    // Notifikasi: setiap pengguna hanya mengakses notifikasinya sendiri.
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::get('/notifications/{id}/open', [NotificationController::class, 'open'])->name('notifications.open');
+    Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.readAll');
+
     // Shipments: hak akses tiap aksi dicek oleh ShipmentPolicy di controller.
     Route::resource('shipments', ShipmentController::class);
     Route::post('/shipments/{shipment}/status', [ShipmentController::class, 'updateStatus'])->name('shipments.status');
@@ -43,13 +50,15 @@ Route::middleware('auth')->group(function () {
         Route::get('/reports', fn () => view('placeholder', ['title' => 'Reports']))->name('reports.index');
     });
 
-    // Carrier, lokasi, dan pengaturan: hanya admin (slide 5).
+    // Carrier, lokasi, audit log, dan pengaturan: hanya admin (slide 5).
     Route::middleware('role:admin')->group(function () {
         Route::resource('carriers', CarrierController::class)->except(['show']);
 
         // Pencarian koordinat (API eksternal). Dibatasi 10 kali per menit per pengguna.
         Route::get('/locations/geocode', GeocodeController::class)->middleware('throttle:10,1')->name('locations.geocode');
         Route::resource('locations', LocationController::class)->except(['show']);
+
+        Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit.index');
 
         Route::get('/settings', [SettingController::class, 'edit'])->name('settings.edit');
         Route::put('/settings', [SettingController::class, 'update'])->name('settings.update');

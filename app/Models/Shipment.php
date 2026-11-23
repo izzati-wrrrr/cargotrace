@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\DelaySeverity;
 use App\Enums\ShipmentStatus;
+use App\Models\Concerns\Auditable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -12,7 +13,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Shipment extends Model
 {
-    use SoftDeletes;
+    use Auditable, SoftDeletes;
 
     // current_status dan delay_severity sengaja TIDAK ada di sini.
     // Keduanya hanya boleh diubah lewat service (validasi transisi status).

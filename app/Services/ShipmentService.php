@@ -14,7 +14,7 @@ use Illuminate\Validation\ValidationException;
 
 class ShipmentService
 {
-    public function __construct(private DelayService $delay)
+    public function __construct(private DelayService $delay, private NotificationService $notices)
     {
     }
 
@@ -28,11 +28,14 @@ class ShipmentService
             // Nomor sementara yang pasti unik. Nomor asli dibuat dari ID di bawah,
             // jadi dua operator yang menyimpan bersamaan tidak akan bentrok.
             $shipment->shipment_number = (string) Str::uuid();
-            $shipment->save();
+            $shipment->saveQuietly();
 
-            $shipment->update([
+            $shipment->forceFill([
                 'shipment_number' => sprintf('SHP-%s-%06d', now()->format('Y'), $shipment->id),
-            ]);
+            ])->saveQuietly();
+
+            // Dicatat sekali di sini (bukan oleh trait) supaya audit memuat nomor shipment yang final.
+            AuditLogger::record('created', $shipment, null, $shipment->getAttributes());
 
             $shipment->items()->createMany($items);
 
@@ -104,6 +107,9 @@ class ShipmentService
                 'description' => $description,
             ]);
 
+            // Notifikasi hanya dikirim jika seluruh transaksi berhasil disimpan.
+            DB::afterCommit(fn () => $this->notices->statusChanged($shipment, $current, $next, $user));
+
             return $shipment;
         });
     }
@@ -120,6 +126,7 @@ class ShipmentService
             }
 
             $old = $shipment->estimated_arrival_at ?? $shipment->expected_arrival_at;
+            $oldSeverity = $shipment->delay_severity;
             $new = Carbon::parse($estimatedAt);
 
             $shipment->estimated_arrival_at = $new;
@@ -137,6 +144,8 @@ class ShipmentService
                     $severity->value,
                 ),
             ]);
+
+            DB::afterCommit(fn () => $this->notices->etaUpdated($shipment, $oldSeverity, $severity, $user));
 
             return $shipment;
         });
