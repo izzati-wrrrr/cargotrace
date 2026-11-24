@@ -10,9 +10,12 @@ use App\Http\Controllers\GeocodeController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PreferenceController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\ShipmentController;
 use App\Http\Controllers\TrackingController;
+use App\Http\Controllers\UserController;
+use App\Http\Middleware\EnsureActive;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => redirect()->route(auth()->check() ? 'dashboard' : 'login'));
@@ -24,7 +27,8 @@ Route::middleware('guest')->group(function () {
     Route::post('/register', [RegisterController::class, 'store']);
 });
 
-Route::middleware('auth')->group(function () {
+// EnsureActive: akun yang dinonaktifkan admin langsung dikeluarkan dari sesinya.
+Route::middleware(['auth', EnsureActive::class])->group(function () {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::post('/preferences/currency', [PreferenceController::class, 'currency'])->name('preferences.currency');
@@ -47,11 +51,13 @@ Route::middleware('auth')->group(function () {
     // Admin dan operator.
     Route::middleware('role:admin,operator')->group(function () {
         Route::get('/exceptions', [ExceptionController::class, 'index'])->name('exceptions.index');
-        Route::get('/reports', fn () => view('placeholder', ['title' => 'Reports']))->name('reports.index');
+        Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+        Route::get('/reports/export', [ReportController::class, 'export'])->middleware('throttle:10,1')->name('reports.export');
     });
 
-    // Carrier, lokasi, audit log, dan pengaturan: hanya admin (slide 5).
+    // User, carrier, lokasi, audit log, dan pengaturan: hanya admin (slide 5).
     Route::middleware('role:admin')->group(function () {
+        Route::resource('users', UserController::class)->except(['show', 'destroy']);
         Route::resource('carriers', CarrierController::class)->except(['show']);
 
         // Pencarian koordinat (API eksternal). Dibatasi 10 kali per menit per pengguna.

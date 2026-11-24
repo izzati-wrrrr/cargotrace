@@ -136,6 +136,9 @@
                         </select>
                         <button type="submit" class="rounded-lg border border-slate-300 px-4 py-2 text-sm hover:bg-slate-50">Filter</button>
                         <a href="{{ route('shipments.index') }}" class="text-sm font-medium text-blue-600 hover:underline">Lihat semua</a>
+                    @unless (auth()->user()->isCustomer())
+                        <a href="{{ route('reports.export') }}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm hover:bg-slate-50">Export CSV</a>
+                    @endunless
                     </form>
                 </div>
 
