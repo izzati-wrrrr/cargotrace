@@ -4,21 +4,51 @@ namespace App\Http\Requests;
 
 use App\Models\Shipment;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 class ShipmentRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        $shipment = $this->route('shipment'); // null saat buat, model saat edit
+        $shipment = $this->route('shipment'); // null saat buat, model saat ubah
 
-        return $shipment
-            ? $this->user()->can('update', $shipment)
-            : $this->user()->can('create', Shipment::class);
+        if ($shipment instanceof Shipment) {
+            // inspect()->authorize() melempar 403 beserta pesan dari policy (mis. shipment sudah diambil kurir).
+            Gate::inspect('update', $shipment)->authorize();
+
+            return true;
+        }
+
+        return $this->user()->can('create', Shipment::class);
     }
 
     protected function prepareForValidation(): void
     {
+        $shipment = $this->route('shipment');
+
+        // PATCH: field yang tidak dikirim memakai nilai shipment saat ini, lalu semua aturan tetap divalidasi.
+        if ($this->isMethod('PATCH') && $shipment instanceof Shipment) {
+            $shipment->loadMissing('items');
+
+            $this->merge(array_diff_key([
+                'customer_id' => $shipment->customer_id,
+                'carrier_id' => $shipment->carrier_id,
+                'origin_location_id' => $shipment->origin_location_id,
+                'destination_location_id' => $shipment->destination_location_id,
+                'cargo_type' => $shipment->cargo_type,
+                'weight_kg' => $shipment->weight_kg,
+                'volume_cbm' => $shipment->volume_cbm,
+                'freight_amount' => $shipment->freight_amount,
+                'currency_code' => $shipment->currency_code,
+                'expected_departure_at' => $shipment->expected_departure_at?->format('Y-m-d H:i:s'),
+                'expected_arrival_at' => $shipment->expected_arrival_at?->format('Y-m-d H:i:s'),
+                'items' => $shipment->items
+                    ->map(fn ($i) => ['description' => $i->description, 'quantity' => $i->quantity, 'weight_kg' => $i->weight_kg])
+                    ->all(),
+            ], $this->all()));
+        }
+
         $this->merge(['currency_code' => strtoupper((string) $this->input('currency_code'))]);
     }
 
