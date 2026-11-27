@@ -1,4 +1,17 @@
-@php($field = 'rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm')
+@php
+    $field = 'rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm';
+
+    // Biaya dalam mata uang tampilan pengguna; "-" jika tidak ada biaya atau kursnya belum tersedia.
+    $costText = function ($shipment) use ($rates, $target) {
+        if ($shipment->freight_amount === null || ! $shipment->currency_code) {
+            return '-';
+        }
+
+        $converted = $rates->convert((float) $shipment->freight_amount, $shipment->currency_code, $target);
+
+        return $converted === null ? '-' : $rates->format($converted, $target);
+    };
+@endphp
 
 <x-layouts.app title="Reports">
     <div class="space-y-5">
@@ -44,8 +57,8 @@
                     <label for="status" class="block text-xs text-slate-500">Status</label>
                     <select id="status" name="status" class="{{ $field }}">
                         <option value="">Semua</option>
-                        @foreach ($statuses as $s)
-                            <option value="{{ $s->value }}" @selected(request('status') === $s->value)>{{ str_replace('_', ' ', $s->value) }}</option>
+                        @foreach ($statuses as $st)
+                            <option value="{{ $st->value }}" @selected(request('status') === $st->value)>{{ str_replace('_', ' ', $st->value) }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -94,11 +107,6 @@
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         @forelse ($shipments as $s)
-                            @php
-                                $converted = $s->freight_amount !== null && $s->currency_code
-                                    ? $rates->convert((float) $s->freight_amount, $s->currency_code, $target)
-                                    : null;
-                            @endphp
                             <tr class="hover:bg-slate-50">
                                 <td class="py-3 pr-4 font-medium">
                                     <a href="{{ route('shipments.show', $s) }}" class="text-blue-600 hover:underline">{{ $s->shipment_number }}</a>
@@ -110,7 +118,7 @@
                                 <td class="py-3 pr-4"><x-status-badge :status="$s->current_status" /></td>
                                 <td class="py-3 pr-4"><x-status-badge :status="$s->delay_severity" /></td>
                                 <td class="whitespace-nowrap py-3 pr-4">{{ $s->freight_amount !== null ? $rates->format((float) $s->freight_amount, $s->currency_code) : '-' }}</td>
-                                <td class="whitespace-nowrap py-3">{{ $converted !== null ? $rates->format($converted, $target) : '-' }}</td>
+                                <td class="whitespace-nowrap py-3">{{ $costText($s) }}</td>
                             </tr>
                         @empty
                             <tr>

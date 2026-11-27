@@ -74,15 +74,20 @@ class ShipmentStatusTest extends TestCase
         $shipment = $this->makeShipment();
         Sanctum::actingAs($this->makeUser('operator'));
 
-        $payload = ['event_type' => 'ARRIVED_AT_PORT', 'occurred_at' => now()->format('Y-m-d H:i:s'), 'location_id' => $location->id];
+        // Waktu dibuat saat dipanggil (bukan di awal), supaya selalu setelah event terakhir shipment.
+        $payload = fn () => [
+            'event_type' => 'ARRIVED_AT_PORT',
+            'occurred_at' => now()->format('Y-m-d H:i:s'),
+            'location_id' => $location->id,
+        ];
 
-        $this->postJson("/api/shipments/{$shipment->id}/tracking", $payload)
+        $this->postJson("/api/shipments/{$shipment->id}/tracking", $payload())
             ->assertUnprocessable()
             ->assertJsonValidationErrors('event_type');
 
         $this->advanceTo($shipment, ShipmentStatus::PickedUp);
 
-        $this->postJson("/api/shipments/{$shipment->id}/tracking", $payload)->assertCreated();
+        $this->postJson("/api/shipments/{$shipment->id}/tracking", $payload())->assertCreated();
     }
 
     public function test_tracking_event_time_must_be_chronological_and_not_in_the_future(): void
