@@ -48,7 +48,7 @@
                                     <a href="{{ route('carriers.edit', $carrier) }}" class="text-blue-600 hover:underline">Edit</a>
                                     @if (auth()->user()->isAdmin())
                                         <form method="POST" action="{{ route('carriers.destroy', $carrier) }}"
-                                              onsubmit="return confirm('Hapus carrier {{ $carrier->name }}?')">
+                                              onsubmit="return confirm(@js('Hapus carrier '.$carrier->name.'?'))">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="text-red-600 hover:underline">Hapus</button>

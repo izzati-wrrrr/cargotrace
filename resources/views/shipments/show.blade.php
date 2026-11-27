@@ -25,7 +25,7 @@
                 @endcan
                 @can('delete', $shipment)
                     <form method="POST" action="{{ route('shipments.destroy', $shipment) }}"
-                          onsubmit="return confirm('Hapus shipment {{ $shipment->shipment_number }}?')">
+                          onsubmit="return confirm(@js('Hapus shipment '.$shipment->shipment_number.'?'))">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-500">Hapus</button>

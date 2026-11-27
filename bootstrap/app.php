@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\ForceJsonResponse;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -25,6 +26,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => EnsureRole::class,
         ]);
+
+        // Header keamanan untuk semua respons (web dan API).
+        $middleware->append(SecurityHeaders::class);
 
         // Semua route /api selalu dijawab JSON, apa pun header Accept dari klien.
         $middleware->api(prepend: [ForceJsonResponse::class]);

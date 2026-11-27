@@ -51,7 +51,7 @@
                                     <a href="{{ route('locations.edit', $location) }}" class="text-blue-600 hover:underline">Edit</a>
                                     @if (auth()->user()->isAdmin())
                                         <form method="POST" action="{{ route('locations.destroy', $location) }}"
-                                              onsubmit="return confirm('Hapus lokasi {{ $location->name }}?')">
+                                              onsubmit="return confirm(@js('Hapus lokasi '.$location->name.'?'))">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="text-red-600 hover:underline">Hapus</button>
