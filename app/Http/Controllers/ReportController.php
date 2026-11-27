@@ -24,7 +24,7 @@ class ReportController extends Controller
         $this->rates->ensureFresh();
 
         $base = $this->filtered($request);
-        $target = $request->user()->currency_code;
+        $target = $request->user()?->currency_code ?: 'IDR'; 
 
         // Satu query untuk semua angka ringkasan.
         $row = (clone $base)->selectRaw("
@@ -82,7 +82,7 @@ class ReportController extends Controller
         $this->rates->ensureFresh();
 
         $base = $this->filtered($request);
-        $target = $request->user()->currency_code;
+        $target = $request->user()?->currency_code ?: 'IDR';
         $filename = 'cargotrace-shipments-' . now()->format('Ymd-His') . '.csv';
 
         return response()->streamDownload(function () use ($base, $target) {
