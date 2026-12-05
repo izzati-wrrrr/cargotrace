@@ -6,6 +6,7 @@ use App\Enums\DelaySeverity;
 use App\Enums\ShipmentStatus;
 use App\Models\Shipment;
 use App\Models\ShipmentException;
+use App\Models\TrackingEvent;
 use App\Services\DelayService;
 use Illuminate\Http\Request;
 
@@ -133,6 +134,15 @@ class DashboardController extends Controller
             ->limit(8)
             ->get();
 
+        // 7) Aktivitas terbaru: event tracking terakhir dari shipment yang boleh dilihat user ini.
+        $activity = TrackingEvent::query()
+            ->with(['shipment:id,shipment_number', 'location:id,name,country_code'])
+            ->whereHas('shipment', fn ($q) => $scope($q))
+            ->latest('occurred_at')
+            ->latest('id')
+            ->limit(10)
+            ->get();
+
         return view('dashboard', [
             'kpi' => $kpi,
             'ops' => $ops,
@@ -141,6 +151,7 @@ class DashboardController extends Controller
             'overallDelayRate' => $overallDelayRate,
             'mapData' => $mapData,
             'recent' => $recent,
+            'activity' => $activity,
             'statuses' => ShipmentStatus::cases(),
         ]);
     }

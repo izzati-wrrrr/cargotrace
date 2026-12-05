@@ -252,7 +252,7 @@ php artisan test tests/Feature/ShipmentApiTest.php
 
 Safety: the test base class stops immediately if the connected database is not `cargotrace_test`, so application data is never wiped.
 
-The suite (about 78 tests) covers:
+The suite (about 82 tests) covers:
 
 - Authentication: valid and invalid login, inactive accounts, missing token, rate limiting, logout
 - Authorization: role access to pages and API, customers blocked from other customers' data
