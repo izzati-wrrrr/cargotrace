@@ -96,7 +96,7 @@
                     {{-- relative z-0: supaya lapisan peta tidak menimpa dropdown di header --}}
                     <div id="shipment-map" data-map="{{ json_encode($mapData) }}" class="relative z-0 h-80 w-full rounded-lg"></div>
                     <p class="mt-2 text-xs text-slate-500">
-                        Hijau = asal, merah = tujuan, biru = titik tracking. Garis putus-putus adalah garis lurus perkiraan menuju tujuan, bukan rute sebenarnya.
+                        Biru tua = asal, merah = tujuan, kuning = jejak perjalanan, titik berdenyut = posisi terakhir. Garis putus-putus adalah garis lurus perkiraan menuju tujuan, bukan rute sebenarnya.
                     </p>
                 </div>
 

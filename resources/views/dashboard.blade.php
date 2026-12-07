@@ -10,6 +10,9 @@
         ['Delayed', $kpi['delayed'], '#EA7A2F', 'text-orange-600'],
         ['Open Exceptions', $kpi['open_exceptions'], '#D64545', 'text-red-600'],
     ];
+
+    // Garis warna di tepi kiri baris tabel, sesuai tingkat delay.
+    $edges = ['NONE' => 'border-green-500', 'LOW' => 'border-yellow-400', 'MEDIUM' => 'border-orange-400', 'HIGH' => 'border-red-500'];
 @endphp
 
 <x-layouts.app title="Dashboard">
@@ -42,26 +45,26 @@
             @endforeach
         </section>
 
-        {{-- Peta ruang kendali dan umpan aktivitas --}}
+        {{-- Peta dunia dan umpan aktivitas --}}
         <div class="grid grid-cols-1 gap-5 xl:grid-cols-3">
-            <section class="relative h-[30rem] overflow-hidden rounded-2xl bg-harbor-950 shadow-sm xl:col-span-2">
+            <section class="relative h-[30rem] overflow-hidden rounded-2xl shadow-sm ring-1 ring-slate-200/70 xl:col-span-2">
                 {{-- relative z-0: supaya lapisan peta tidak menimpa dropdown di header --}}
                 <div id="dashboard-map" data-shipments="{{ json_encode($mapData) }}" class="relative z-0 h-full w-full"></div>
 
-                <div class="pointer-events-none absolute right-4 top-4 z-10 rounded-xl bg-harbor-900/90 px-4 py-2.5 text-white ring-1 ring-white/10">
-                    <p class="font-display font-semibold">Shipment Map</p>
-                    <p class="text-xs text-slate-300">{{ count($mapData) }} shipment di perjalanan</p>
+                <div class="pointer-events-none absolute right-4 top-4 z-10 rounded-xl bg-white/95 px-4 py-2.5 shadow ring-1 ring-slate-200/70">
+                    <p class="font-display font-semibold text-harbor-900">Shipment Map</p>
+                    <p class="text-xs text-slate-500">{{ count($mapData) }} shipment di perjalanan</p>
                 </div>
 
-                <div class="pointer-events-none absolute bottom-4 left-4 z-10 rounded-xl bg-harbor-900/90 px-3.5 py-2.5 text-xs text-slate-200 ring-1 ring-white/10">
-                    <p class="mb-1.5 font-semibold text-white">Posisi terakhir</p>
+                <div class="pointer-events-none absolute bottom-6 left-4 z-10 rounded-xl bg-white/95 px-3.5 py-2.5 text-xs text-slate-600 shadow ring-1 ring-slate-200/70">
+                    <p class="mb-1.5 font-semibold text-slate-700">Posisi terakhir</p>
                     <ul class="space-y-1">
                         <li class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full" style="background:#22c55e"></span>Tepat waktu</li>
                         <li class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full" style="background:#facc15"></span>Terlambat LOW</li>
                         <li class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full" style="background:#fb923c"></span>Terlambat MEDIUM</li>
-                        <li class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full" style="background:#f87171"></span>Terlambat HIGH</li>
+                        <li class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full" style="background:#ef4444"></span>Terlambat HIGH</li>
                     </ul>
-                    <p class="mt-1.5 text-slate-400">Garis putus-putus: rute perkiraan.</p>
+                    <p class="mt-1.5 text-slate-500">Garis putus-putus: rute perkiraan.</p>
                 </div>
             </section>
 
@@ -155,7 +158,7 @@
             <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h2 class="font-display text-lg font-semibold text-harbor-900">Recent Shipments</h2>
-                    <p class="text-sm text-slate-500">8 shipment terbaru.</p>
+                    <p class="text-sm text-slate-500">8 shipment terbaru. Garis di kiri menunjukkan tingkat delay.</p>
                 </div>
                 <form method="GET" class="flex items-center gap-2">
                     <select name="status" aria-label="Filter status" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-tide-500">
@@ -176,7 +179,7 @@
                 <table class="w-full text-left text-sm">
                     <thead class="text-xs text-slate-500">
                         <tr class="border-b border-slate-200">
-                            <th class="py-2 pr-4 font-medium">No. Shipment</th>
+                            <th class="py-2 pl-3 pr-4 font-medium">No. Shipment</th>
                             <th class="py-2 pr-4 font-medium">Customer</th>
                             <th class="py-2 pr-4 font-medium">Carrier</th>
                             <th class="py-2 pr-4 font-medium">Asal</th>
@@ -189,7 +192,7 @@
                     <tbody class="divide-y divide-slate-100">
                         @forelse ($recent as $shipment)
                             <tr class="hover:bg-slate-50">
-                                <td class="py-3 pr-4 font-medium">
+                                <td class="border-l-4 {{ $edges[$shipment->delay_severity->value] ?? 'border-slate-300' }} py-3 pl-3 pr-4 font-medium">
                                     <a href="{{ route('shipments.show', $shipment) }}" class="text-blue-600 hover:underline">{{ $shipment->shipment_number }}</a>
                                 </td>
                                 <td class="py-3 pr-4">{{ $shipment->customer->name }}</td>

@@ -14,15 +14,15 @@ L.Icon.Default.mergeOptions({
 const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const TILE_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
-// Warna penanda per tingkat delay: [warna titik, warna denyut]. Semua nilai tetap (bukan dari database).
+// Warna penanda per tingkat delay: [warna titik, warna denyut]. Nilai tetap, bukan dari database.
 const DELAY_COLORS = {
     NONE: ['#22c55e', 'rgb(34 197 94 / 0.55)'],
-    LOW: ['#facc15', 'rgb(250 204 21 / 0.55)'],
-    MEDIUM: ['#fb923c', 'rgb(251 146 60 / 0.55)'],
-    HIGH: ['#f87171', 'rgb(248 113 113 / 0.6)'],
+    LOW: ['#facc15', 'rgb(250 204 21 / 0.6)'],
+    MEDIUM: ['#fb923c', 'rgb(251 146 60 / 0.6)'],
+    HIGH: ['#ef4444', 'rgb(239 68 68 / 0.6)'],
 };
 
-// Peta dasar yang dipakai ulang di semua halaman (lokasi, dashboard, tracking).
+// Peta dasar OpenStreetMap yang dipakai di semua halaman (nama negara dan kota terbaca).
 export function baseMap(el, center = [10, 20], zoom = 2) {
     const map = L.map(el, { worldCopyJump: true }).setView(center, zoom);
     L.tileLayer(TILE_URL, { attribution: TILE_ATTR, maxZoom: 19 }).addTo(map);
@@ -36,8 +36,8 @@ function pulseIcon(delay) {
     return L.divIcon({
         className: 'ct-marker',
         html: `<span class="ct-dot" style="background:${color};--ct-glow:${glow}"></span>`,
-        iconSize: [16, 16],
-        iconAnchor: [8, 8],
+        iconSize: [18, 18],
+        iconAnchor: [9, 9],
         popupAnchor: [0, -10],
     });
 }
@@ -132,8 +132,6 @@ function initShipmentMap() {
     const el = document.getElementById('shipment-map');
     if (!el) return;
 
-    el.classList.add('map-dark');
-
     const data = JSON.parse(el.dataset.map);
     const map = baseMap(el);
 
@@ -141,43 +139,45 @@ function initShipmentMap() {
     const destination = L.latLng(data.destination.lat, data.destination.lng);
     const traveled = data.points.map((p) => L.latLng(p.lat, p.lng));
 
-    L.circleMarker(origin, { radius: 8, color: '#ffffff', weight: 2, fillColor: '#22c55e', fillOpacity: 1 })
-        .bindPopup(popupBox(['Asal', data.origin.name])).addTo(map);
-    L.circleMarker(destination, { radius: 8, color: '#ffffff', weight: 2, fillColor: '#f87171', fillOpacity: 1 })
-        .bindPopup(popupBox(['Tujuan', data.destination.name])).addTo(map);
+    // Sisa perjalanan: garis putus-putus lurus (perkiraan, bukan rute sebenarnya).
+    const from = traveled.length ? traveled[traveled.length - 1] : origin;
+    L.polyline([from, destination], { color: '#0e2f40', weight: 2, dashArray: '6 8', opacity: 0.7 }).addTo(map);
 
-    // Garis terang = perjalanan yang sudah terjadi.
+    // Perjalanan yang sudah terjadi: garis kuning tua.
     if (traveled.length > 1) {
-        L.polyline(traveled, { color: '#7cc6c9', weight: 3 }).addTo(map);
+        L.polyline(traveled, { color: '#d97706', weight: 4 }).addTo(map);
     }
 
-    // Garis putus-putus = sisa perjalanan (garis lurus perkiraan, bukan rute sebenarnya).
-    const from = traveled.length ? traveled[traveled.length - 1] : origin;
-    L.polyline([from, destination], { color: '#9fb6bd', weight: 2, dashArray: '6 8', opacity: 0.8 }).addTo(map);
+    L.circleMarker(origin, { radius: 8, color: '#ffffff', weight: 3, fillColor: '#0e2f40', fillOpacity: 1 })
+        .bindPopup(popupBox(['Asal', data.origin.name])).addTo(map);
+    L.circleMarker(destination, { radius: 8, color: '#ffffff', weight: 3, fillColor: '#ef4444', fillOpacity: 1 })
+        .bindPopup(popupBox(['Tujuan', data.destination.name])).addTo(map);
 
     data.points.forEach((p, i) => {
         const isLast = i === data.points.length - 1;
-        const color = p.exception ? '#f87171' : '#7cc6c9';
 
         if (isLast) {
-            // Posisi terakhir: titik berdenyut.
-            L.marker([p.lat, p.lng], { icon: pulseIcon(p.exception ? 'HIGH' : 'NONE') })
+            // Posisi terakhir: titik berdenyut (merah kalau event itu exception).
+            L.marker([p.lat, p.lng], { icon: pulseIcon(p.exception ? 'HIGH' : 'LOW') })
                 .bindPopup(popupBox([p.type, p.time, p.place])).addTo(map);
         } else {
-            L.circleMarker([p.lat, p.lng], { radius: 5, color: '#ffffff', weight: 1, fillColor: color, fillOpacity: 0.9 })
-                .bindPopup(popupBox([p.type, p.time, p.place])).addTo(map);
+            L.circleMarker([p.lat, p.lng], {
+                radius: 5,
+                color: '#ffffff',
+                weight: 2,
+                fillColor: p.exception ? '#ef4444' : '#d97706',
+                fillOpacity: 1,
+            }).bindPopup(popupBox([p.type, p.time, p.place])).addTo(map);
         }
     });
 
-    map.fitBounds(L.latLngBounds([origin, destination, ...traveled]), { padding: [30, 30], maxZoom: 8 });
+    map.fitBounds(L.latLngBounds([origin, destination, ...traveled]), { padding: [40, 40], maxZoom: 8 });
 }
 
 // 4) Peta dashboard: posisi terakhir semua shipment yang masih berjalan.
 function initDashboardMap() {
     const el = document.getElementById('dashboard-map');
     if (!el) return;
-
-    el.classList.add('map-dark');
 
     const shipments = JSON.parse(el.dataset.shipments || '[]');
     const map = baseMap(el);
@@ -189,7 +189,7 @@ function initDashboardMap() {
         const current = L.latLng(s.current[0], s.current[1]);
 
         // Garis putus-putus tipis = rute asal ke tujuan (garis lurus perkiraan).
-        L.polyline([origin, destination], { color: '#7cc6c9', weight: 1.5, dashArray: '4 6', opacity: 0.45 }).addTo(map);
+        L.polyline([origin, destination], { color: '#0e2f40', weight: 1.5, dashArray: '4 6', opacity: 0.45 }).addTo(map);
 
         L.marker(current, { icon: pulseIcon(s.delay) })
             .bindPopup(popupBox([s.number, s.status, s.route, s.delay_label, s.time], s.url))

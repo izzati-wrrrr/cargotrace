@@ -53,36 +53,7 @@
     --shadow-sm: 0 1px 2px rgb(17 42 55 / 0.06), 0 10px 28px -14px rgb(17 42 55 / 0.14);
 }
 
-/* ---------- Peta "ruang kendali" (dashboard dan detail shipment) ----------
-   Gambar peta tetap dari OpenStreetMap; hanya warnanya digelapkan lewat filter CSS di browser. */
-.map-dark {
-    background: #0a2230;
-}
-
-.map-dark .leaflet-tile-pane {
-    filter: invert(1) hue-rotate(195deg) brightness(0.92) contrast(0.85) saturate(0.55);
-}
-
-.map-dark .leaflet-control-attribution {
-    background: rgb(10 34 48 / 0.85);
-    color: #9fb6bd;
-}
-
-.map-dark .leaflet-control-attribution a {
-    color: #7cc6c9;
-}
-
-.map-dark .leaflet-bar a {
-    background: #0e2f40;
-    color: #ffffff;
-    border-color: #1a566f;
-}
-
-.map-dark .leaflet-bar a:hover {
-    background: #134257;
-}
-
-/* Penanda posisi shipment: titik berwarna yang berdenyut pelan. */
+/* Penanda posisi shipment di peta: titik berwarna, bergaris putih tebal, dan berdenyut pelan. */
 .ct-marker {
     background: transparent;
     border: 0;
@@ -90,10 +61,11 @@
 
 .ct-dot {
     display: block;
-    width: 16px;
-    height: 16px;
+    width: 18px;
+    height: 18px;
     border-radius: 9999px;
-    border: 2px solid #ffffff;
+    border: 3px solid #ffffff;
+    filter: drop-shadow(0 1px 2px rgb(10 34 48 / 0.55));
     animation: ct-pulse 2.4s ease-out infinite;
 }
 
